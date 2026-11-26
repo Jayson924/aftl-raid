@@ -208,6 +208,7 @@ export const EnhancementPage = {
 
         <div class="enhancement-container">
           <div class="enhancement-main">
+            <div class="enh-side">
             <div class="blacksmith-section" style="background-image: url('${BACKGROUNDS[this.selectedBackground].path}');">
               <div class="enh-setup">
                 <label class="enh-field">
@@ -274,12 +275,17 @@ export const EnhancementPage = {
               </div>
             </div>
 
-            <div class="enh-side">
               <section class="enh-panel enh-session">
                 <h3>Session</h3>
                 <div id="enh-session-body">${this.renderSessionBody()}</div>
+                <div id="enh-milestones">${this.renderMilestones()}</div>
+              </section>
+            </div>
+
+            <div class="enh-side">
+              <section class="enh-panel">
+                <h3>Price</h3>
                 <div class="enh-prices">
-                  <span class="enh-prices-label">Price each</span>
                   ${this.priceFields().map(([id, label, price]) => `
                     <label class="enh-price">
                       <span>${label}</span>
@@ -287,7 +293,6 @@ export const EnhancementPage = {
                     </label>
                   `).join('')}
                 </div>
-                <div id="enh-milestones">${this.renderMilestones()}</div>
               </section>
 
               <section class="enh-panel rates-section">
@@ -331,29 +336,35 @@ export const EnhancementPage = {
       return '';
     }
 
+    const table = (levels) => `
+      <table class="enh-table">
+        <thead><tr><th>Step</th><th>Taps to first</th><th>Taps total</th></tr></thead>
+        <tbody>
+          ${levels.map(level => {
+            const prevLevel = level - 1;
+            const materials = this.materialsPerLevel[prevLevel];
+            const tip = materials ? `data-tooltip-head="Materials used" data-tooltip-fixed="${this.materialLines(materials)}"` : '';
+            return `
+              <tr ${tip}>
+                <td class="enh-step">+${prevLevel} → +${level}</td>
+                <td>${this.formatNumber(this.milestoneAttempts[level])}</td>
+                <td>${this.formatNumber(this.totalLevelAttempts[prevLevel] || 0)}</td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+    const half = Math.ceil(milestones.length / 2);
+    const columns = milestones.length > 1 ? [milestones.slice(0, half), milestones.slice(half)] : [milestones];
+
     return `
       <div class="enh-milestones">
         <div class="enh-milestones-head">
           <h4>Highest Level</h4>
           <span class="highest-value">+${this.highestLevel}</span>
         </div>
-        <table class="enh-table">
-          <thead><tr><th>Step</th><th>Taps to first</th><th>Taps total</th></tr></thead>
-          <tbody>
-            ${milestones.map(level => {
-              const prevLevel = level - 1;
-              const materials = this.materialsPerLevel[prevLevel];
-              const tip = materials ? `data-tooltip-head="Materials used" data-tooltip-fixed="${this.materialLines(materials)}"` : '';
-              return `
-                <tr ${tip}>
-                  <td class="enh-step">+${prevLevel} → +${level}</td>
-                  <td>${this.formatNumber(this.milestoneAttempts[level])}</td>
-                  <td>${this.formatNumber(this.totalLevelAttempts[prevLevel] || 0)}</td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+        <div class="enh-milestone-cols">${columns.map(table).join('')}</div>
       </div>
     `;
   },
@@ -443,27 +454,22 @@ export const EnhancementPage = {
         <div><span class="stat-value">${this.formatNumber(this.attempts)}</span><span class="stat-label">Attempts</span></div>
         <div><span class="stat-value success">${this.formatNumber(this.successes)}</span><span class="stat-label">Successes</span></div>
         <div><span class="stat-value failure">${this.formatNumber(this.failures)}</span><span class="stat-label">Failures</span></div>
+        ${extra > 0 ? `
+          <div class="enh-total"><span class="stat-value">${this.formatGold(this.materialsUsed.gold + extra)}</span><span class="stat-label">Total cost</span></div>
+        ` : ''}
       </div>
-      <div class="enh-rows">
+      <div class="enh-mats">
         ${used.map(({ label, count, cost }) => `
-          <div class="enh-row">
-            <span>${label}</span>
-            <span class="enh-count">${this.formatNumber(count)}</span>
-            <span class="enh-cost">${cost > 0 ? this.formatGold(cost) : ''}</span>
+          <div class="enh-mat">
+            <span class="enh-mat-label">${label}</span>
+            <span class="enh-mat-count">${this.formatNumber(count)}</span>
+            ${cost > 0 ? `<span class="enh-mat-cost">${this.formatGold(cost)}</span>` : ''}
           </div>
         `).join('')}
-        <div class="enh-row">
-          <span>Gold</span>
-          <span class="enh-count"></span>
-          <span class="enh-cost">${this.formatGold(this.materialsUsed.gold)}</span>
+        <div class="enh-mat enh-mat-gold">
+          <span class="enh-mat-label">Gold</span>
+          <span class="enh-mat-count">${this.formatGold(this.materialsUsed.gold)}</span>
         </div>
-        ${extra > 0 ? `
-          <div class="enh-row enh-total">
-            <span>Total</span>
-            <span class="enh-count"></span>
-            <span class="enh-cost">${this.formatGold(this.materialsUsed.gold + extra)}</span>
-          </div>
-        ` : ''}
       </div>
     `;
   },
